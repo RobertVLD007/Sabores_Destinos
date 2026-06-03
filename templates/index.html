@@ -1,0 +1,383 @@
+{% extends 'base.html' %}
+
+{% block title %}Sabores & Destinos - Turismo e Gastronomia no ES{% endblock %}
+
+{% block content %}
+    <!-- Destinos Populares -->
+    {% if not is_favoritos_page and not current_cidade %}
+    <section class="popular-destinations">
+        <div class="max-w-7xl mx-auto px-4 relative z-10">
+            <h2 class="section-title">Destinos Populares no Espírito Santo</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="destination-card" onclick="window.location.href='/?cidade=Vila+Velha'">
+                    <img src="https://images.unsplash.com/photo-1590523741831-ab7e8b8f9c7f?w=400&h=200&fit=crop" alt="Vila Velha">
+                    <div class="destination-info">
+                        <div class="destination-name">Vila Velha</div>
+                        <div class="destination-meta">8 pontos turísticos • 12 restaurantes</div>
+                        <div class="destination-price">A partir de R$ 89</div>
+                    </div>
+                </div>
+                
+                <div class="destination-card" onclick="window.location.href='/?cidade=Vitória'">
+                    <img src="https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?w=400&h=200&fit=crop" alt="Vitória">
+                    <div class="destination-info">
+                        <div class="destination-name">Vitória</div>
+                        <div class="destination-meta">15 pontos turísticos • 20 restaurantes</div>
+                        <div class="destination-price">A partir de R$ 120</div>
+                    </div>
+                </div>
+                
+                <div class="destination-card" onclick="window.location.href='/?cidade=Serra'">
+                    <img src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=400&h=200&fit=crop" alt="Serra">
+                    <div class="destination-info">
+                        <div class="destination-name">Serra</div>
+                        <div class="destination-meta">5 pontos turísticos • 8 restaurantes</div>
+                        <div class="destination-price">A partir de R$ 75</div>
+                    </div>
+                </div>
+                
+                <div class="destination-card" onclick="window.location.href='/?cidade=Guarapari'">
+                    <img src="https://images.unsplash.com/photo-1473116763249-2faaef81ccda?w=400&h=200&fit=crop" alt="Guarapari">
+                    <div class="destination-info">
+                        <div class="destination-name">Guarapari</div>
+                        <div class="destination-meta">10 pontos turísticos • 6 restaurantes</div>
+                        <div class="destination-price">A partir de R$ 95</div>
+                    </div>
+                </div>
+                
+                <div class="destination-card" onclick="window.location.href='/?cidade=Cachoeiro'">
+                    <img src="https://images.unsplash.com/photo-1433086966358-54859d0ed716?w=400&h=200&fit=crop" alt="Cachoeiro">
+                    <div class="destination-info">
+                        <div class="destination-name">Cachoeiro de Itapemirim</div>
+                        <div class="destination-meta">6 pontos turísticos • 5 restaurantes</div>
+                        <div class="destination-price">A partir de R$ 70</div>
+                    </div>
+                </div>
+                
+                <div class="destination-card" onclick="window.location.href='/?cidade=Cariacica'">
+                    <img src="https://images.unsplash.com/photo-1518495973542-4542c06a5843?w=400&h=200&fit=crop" alt="Cariacica">
+                    <div class="destination-info">
+                        <div class="destination-name">Cariacica</div>
+                        <div class="destination-meta">4 pontos turísticos • 3 restaurantes</div>
+                        <div class="destination-price">A partir de R$ 60</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Filtros + Mapa -->
+    {% if not is_favoritos_page %}
+    <section class="py-12 bg-kayak-gray">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                <div class="lg:col-span-1">
+                    <div class="filter-section">
+                        <h3 class="filter-title">Filtrar Locais</h3>
+                        <form method="GET" action="/">
+                            <div class="mb-4" style="position: relative;">
+                                <label class="filter-label">Cidade</label>
+                                <input type="text" id="cidadeInput" name="cidade" class="filter-input" value="{{ current_cidade or '' }}" placeholder="Ex: Vila Velha" autocomplete="off">
+                                <div id="autocompleteResults" class="autocomplete-dropdown" style="display: none;"></div>
+                            </div>
+                            <div class="mb-4">
+                                <label class="filter-label">Tipo de Local</label>
+                                <select name="tipo" class="filter-select">
+                                    <option value="todos" {% if current_tipo == 'todos' %}selected{% endif %}>Todos</option>
+                                    <option value="turismo" {% if current_tipo == 'turismo' %}selected{% endif %}>Pontos Turísticos</option>
+                                    <option value="restaurante" {% if current_tipo == 'restaurante' %}selected{% endif %}>Restaurantes</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="filter-btn">
+                                Filtrar
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <div class="lg:col-span-3">
+                    <div class="map-container">
+                        <div id="map"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Arrays de Imagens removidos, agora consumimos do Google Places via Proxy -->
+
+    <!-- Resultados -->
+    <section class="py-12 bg-white">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="section-title mb-0">{% if is_favoritos_page %}Meus Favoritos{% else %}Resultados{% endif %}</h2>
+                <div class="text-gray-500 text-sm">{{ locais|length }} resultados</div>
+            </div>
+            
+            {% if not locais %}
+            <div class="col-span-full">
+                <div class="empty-state">
+                    <i class="fas {% if is_favoritos_page %}fa-heart{% else %}fa-search{% endif %}"></i>
+                    <h3>Nenhum resultado encontrado</h3>
+                    <p>{% if is_favoritos_page %}Você ainda não possui favoritos.{% else %}Tente ajustar seus filtros ou buscar em outro local.{% endif %}</p>
+                </div>
+            </div>
+            {% else %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {% for local in locais %}
+                    {% set img_src = local.fotos[0] if local.fotos and local.fotos|length > 0 else 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=400&h=200&fit=crop' %}
+                    {% set is_fav = local.id|string in favoritos_ids %}
+                    {% set needs_enrich = 'lazy-enrich' if not local.fotos else '' %}
+                    
+                    <div class="result-card {{ needs_enrich }}" 
+                         data-nome="{{ local.nome }}" data-lat="{{ local.latitude }}" data-lon="{{ local.longitude }}"
+                         onclick='openModal({{ local|tojson|safe }}, "{{ img_src }}")'>
+                        <form method="POST" action="/api/favoritos/toggle" style="position: absolute; top: 0.5rem; right: 0.5rem; z-index: 10;">
+                            <input type="hidden" name="poi_id" value="{{ local.id }}">
+                            <input type="hidden" name="nome" value="{{ local.nome }}">
+                            <input type="hidden" name="tipo" value="{{ local.tipo }}">
+                            <input type="hidden" name="cidade" value="{{ local.cidade }}">
+                            <input type="hidden" name="estado" value="{{ local.estado }}">
+                            <input type="hidden" name="latitude" value="{{ local.latitude }}">
+                            <input type="hidden" name="longitude" value="{{ local.longitude }}">
+                            <input type="hidden" name="media_preco" value="{{ local.media_preco or '' }}">
+                            <input type="hidden" name="descricao" value="{{ local.descricao }}">
+                            
+                            <button type="submit" class="favorite-btn {% if is_fav %}active{% endif %}" onclick="event.stopPropagation();">
+                                {% if is_fav %}❤️{% else %}🤍{% endif %}
+                            </button>
+                        </form>
+                        
+                        <img src="{{ img_src }}" alt="{{ local.nome }}" loading="lazy">
+                        <div class="result-content">
+                            <div class="result-header">
+                                <div class="result-name">{{ local.nome or 'Local sem nome' }}</div>
+                                <div class="result-rating">★ 4.5</div>
+                            </div>
+                            <span class="result-type">
+                                {% if local.tipo == 'turismo' %}🏖️ Turismo{% else %}🍽️ Restaurante{% endif %}
+                            </span>
+                            <div class="result-location">📍 {{ local.cidade or 'ES' }}{% if local.estado %}, {{ local.estado }}{% endif %}</div>
+                            <div class="result-description">{{ local.descricao or 'Excelente local para visitar no Espírito Santo.' }}</div>
+                            <div class="result-footer">
+                                <div class="result-price">{{ local.media_preco if local.media_preco else 'Grátis' }}</div>
+                                <button class="result-btn" onclick="event.stopPropagation(); openModal({{ local|tojson|safe }}, '{{ img_src }}')">Detalhes</button>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Mapa Leaflet e Componentes específicos da página de índice
+    const mapElement = document.getElementById('map');
+    let map, tileLayer;
+    
+    if (mapElement) {
+        map = L.map('map', { zoomControl: false }).setView([-20.3, -40.3], 9);
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+        
+        // Detectar tema para escolher tiles do mapa
+        const isDarkTheme = document.documentElement.getAttribute('data-theme') === 'dark';
+        const tileUrl = isDarkTheme 
+            ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+            : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+        tileLayer = L.tileLayer(tileUrl, {
+            attribution: '© OpenStreetMap © CARTO'
+        }).addTo(map);
+
+        let markerGroup = L.featureGroup().addTo(map);
+        const locais = {{ locais|tojson|safe if locais else '[]' }};
+        const currentTipo = "{{ current_tipo or 'todos' }}";
+        let mapMoveTimeout;
+        
+        function renderMarkers(data) {
+            markerGroup.clearLayers();
+            const validMarkers = [];
+            data.forEach(local => {
+                if (local.latitude && local.longitude) {
+                    const lat = parseFloat(local.latitude);
+                    const lon = parseFloat(local.longitude);
+                    
+                    if (!isNaN(lat) && !isNaN(lon)) {
+                        const iconHTML = local.tipo === 'turismo' ? 
+                            '<div style="background:#0D9488;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-weight:bold;font-size:14px;border:3px solid white;box-shadow:0 3px 6px rgba(0,0,0,0.3);">T</div>' :
+                            '<div style="background:#E07A3A;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-weight:bold;font-size:14px;border:3px solid white;box-shadow:0 3px 6px rgba(0,0,0,0.3);">R</div>';
+                        
+                        const icon = L.divIcon({ html: iconHTML, className: 'custom-icon', iconSize: [32, 32], iconAnchor: [16, 16] });
+                        const preco = local.media_preco ? local.media_preco : 'Grátis';
+                        const tipoLabel = local.tipo === 'turismo' ? '🏖️ Turismo' : '🍽️ Restaurante';
+                        const fotoUrl = local.fotos && local.fotos.length > 0 
+                            ? local.fotos[0] 
+                            : 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=400&h=200&fit=crop';
+                        
+                        const popupHTML = `
+                            <div class="map-popup-card">
+                                <img src="${fotoUrl}" class="popup-img" alt="${local.nome}">
+                                <div class="popup-info">
+                                    <h4>${local.nome}</h4>
+                                    <span class="popup-tipo">${tipoLabel}</span>
+                                    <p class="popup-cidade">📍 ${local.cidade || 'ES'}${local.estado ? ', ' + local.estado : ''}</p>
+                                    <p class="popup-preco">${preco}</p>
+                                </div>
+                            </div>
+                        `;
+                        
+                        const marker = L.marker([lat, lon], { icon })
+                            .bindPopup(popupHTML, { maxWidth: 280, minWidth: 260, className: 'custom-popup', autoPan: false });
+                        
+                        // Remove o comportamento padrão de abrir o popup ao clicar
+                        marker.off('click');
+                        
+                        marker.on('click', () => {
+                            const imgSrc = fotoUrl;
+                            openModal(local, imgSrc);
+                        });
+
+                        // Abre o popup após 1 segundo passando o mouse por cima
+                        let hoverTimer;
+                        marker.on('mouseover', () => {
+                            hoverTimer = setTimeout(() => {
+                                marker.openPopup();
+                            }, 1000);
+                        });
+
+                        marker.on('mouseout', () => {
+                            clearTimeout(hoverTimer);
+                            marker.closePopup();
+                        });
+                        validMarkers.push(marker);
+                        markerGroup.addLayer(marker);
+                    }
+                }
+            });
+            return validMarkers;
+        }
+
+        // Initial render
+        const initialMarkers = renderMarkers(locais);
+        
+        // Adjust bounds if we have points initially
+        if (initialMarkers.length > 0) {
+            if (markerGroup.getBounds().isValid()) {
+                map.fitBounds(markerGroup.getBounds().pad(0.1));
+            }
+        }
+        
+        // Refresh on move
+        map.on('moveend', function() {
+            clearTimeout(mapMoveTimeout);
+            mapMoveTimeout = setTimeout(() => {
+                const center = map.getCenter();
+                fetch(`/api/locais?lat=${center.lat}&lon=${center.lng}&tipo=${currentTipo}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.length > 0) {
+                            renderMarkers(data);
+                        }
+                    })
+                    .catch(err => console.error("Map update error:", err));
+            }, 3000); // 3 segundos de debounce para economizar chamadas API
+        });
+    }
+
+    // Autocomplete da Cidade
+    const cidadeInput = document.getElementById('cidadeInput');
+    const autocompleteResults = document.getElementById('autocompleteResults');
+    let debounceTimer;
+
+    if (cidadeInput && autocompleteResults) {
+        cidadeInput.addEventListener('input', function() {
+            clearTimeout(debounceTimer);
+            const q = this.value.trim();
+            
+            if (q.length < 2) {
+                autocompleteResults.style.display = 'none';
+                return;
+            }
+            
+            debounceTimer = setTimeout(() => {
+                fetch(`/api/suggest?q=${encodeURIComponent(q)}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.length === 0) {
+                            autocompleteResults.style.display = 'none';
+                            return;
+                        }
+                        
+                        autocompleteResults.innerHTML = '';
+                        data.forEach(item => {
+                            const div = document.createElement('div');
+                            div.className = 'autocomplete-item';
+                            div.innerHTML = `
+                                <div class="autocomplete-city">➔ ${item.cidade}</div>
+                                <div class="autocomplete-state">${item.estado}</div>
+                            `;
+                            div.addEventListener('click', () => {
+                                cidadeInput.value = item.cidade;
+                                autocompleteResults.style.display = 'none';
+                            });
+                            autocompleteResults.appendChild(div);
+                        });
+                        autocompleteResults.style.display = 'block';
+                    })
+                    .catch(err => console.error("Autocomplete error:", err));
+            }, 300);
+        });
+        
+        // Esconder autocomplete ao clicar fora
+        document.addEventListener('click', function(e) {
+            if (!cidadeInput.contains(e.target) && !autocompleteResults.contains(e.target)) {
+                autocompleteResults.style.display = 'none';
+            }
+        });
+    }
+
+    // ==================== LAZY ENRICHMENT (INTERSECTION OBSERVER) ====================
+    // Carrega dados do Google apenas quando o card entra na tela (se ainda não tiver fotos)
+    document.addEventListener("DOMContentLoaded", function() {
+        const observer = new IntersectionObserver((entries, obs) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const card = entry.target;
+                    obs.unobserve(card); // Para de observar após enriquecer
+                    
+                    const nome = card.dataset.nome;
+                    const lat = card.dataset.lat;
+                    const lon = card.dataset.lon;
+                    
+                    if (nome && lat && lon) {
+                        fetch(`/api/enriquecer?nome=${encodeURIComponent(nome)}&lat=${lat}&lon=${lon}`)
+                            .then(r => r.json())
+                            .then(data => {
+                                if (data.fotos && data.fotos.length > 0) {
+                                    card.querySelector('img').src = data.fotos[0];
+                                    // Atualiza o click handler para ter a foto certa
+                                    const oldOnClick = card.getAttribute('onclick');
+                                    card.setAttribute('onclick', oldOnClick.replace(/https:\/\/images.unsplash.com[^"]+/, data.fotos[0]));
+                                }
+                                if (data.descricao) {
+                                    card.querySelector('.result-description').textContent = data.descricao;
+                                }
+                                if (data.preco_str) {
+                                    card.querySelector('.result-price').textContent = data.preco_str;
+                                }
+                                card.classList.remove('lazy-enrich');
+                            })
+                            .catch(e => console.error('Erro no Lazy Enrichment:', e));
+                    }
+                }
+            });
+        }, { rootMargin: '150px' }); // Dispara 150px antes do card aparecer
+        
+        document.querySelectorAll('.lazy-enrich').forEach(card => observer.observe(card));
+    });
+</script>
+{% endblock %}

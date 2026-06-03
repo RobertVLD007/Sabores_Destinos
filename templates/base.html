@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Sabores & Destinos - Turismo e Gastronomia no ES{% endblock %}</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css" rel="stylesheet">
+    <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'kayak-green': '#0D9488',
+                        'kayak-dark': '#1C1917',
+                        'kayak-gray': '#FAFAF8',
+                        'kayak-orange': '#E07A3A'
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .flash-messages { position: fixed; top: 80px; right: 20px; z-index: 9999; }
+        .flash { padding: 1rem 1.5rem; border-radius: 8px; margin-bottom: 0.5rem; color: white; box-shadow: 0 4px 12px rgba(0,0,0,0.15); animation: fadeInUp 0.3s ease; }
+        .flash.success { background: #0D9488; }
+        .flash.error { background: #DC2626; }
+        .flash.info { background: #3B82F6; }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-messages">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Navbar -->
+    <nav class="navbar-custom">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-4">
+                    <button class="hamburger-btn" onclick="toggleMobileMenu()">☰</button>
+                    <a href="/" class="flex items-center gap-2">
+                        <span class="text-2xl">🗺️</span>
+                        <span class="text-xl font-bold navbar-brand-text navbar-brand-gradient">Sabores & Destinos</span>
+                    </a>
+                </div>
+                <div class="hidden md:flex items-center gap-1 navbar-desktop-menu">
+                    <a href="/" class="navbar-item text-kayak-green font-semibold">Início</a>
+                    <a href="/?tipo=turismo" class="navbar-item">Destinos</a>
+                    <a href="/?tipo=restaurante" class="navbar-item">Restaurantes</a>
+                    {% if session.get('user_id') %}
+                    <a href="/api/favoritos" class="navbar-item">
+                        <i class="fas fa-heart text-red-500" style="margin-right: 6px;"></i> Favoritos
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="flex items-center gap-3">
+                    <button id="theme-toggle" class="theme-toggle-btn" onclick="toggleTheme()" title="Alternar tema">
+                        <span id="theme-icon">☀️</span>
+                    </button>
+                    <span class="text-sm font-medium hidden md:inline" style="color: var(--text-muted);">PT</span>
+                    {% if session.get('user_id') %}
+                        <span class="text-sm text-gray-600 mr-2">Olá!</span>
+                        <a href="/api/auth/logout" class="text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-sign-out-alt"></i> Sair
+                        </a>
+                    {% else %}
+                        <button class="bg-kayak-green text-white px-4 py-2 rounded-lg font-medium text-sm hover:bg-opacity-90" onclick="openLoginModal()">
+                            Entrar
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div class="navbar-mobile-menu" id="mobileMenu">
+            <a href="/?tipo=turismo" class="block py-2 px-4 hover:bg-gray-50">🏖️ Destinos</a>
+            <a href="/?tipo=restaurante" class="block py-2 px-4 hover:bg-gray-50">🍽️ Restaurantes</a>
+            {% if session.get('user_id') %}
+                <a href="/api/favoritos" class="block py-2 px-4 hover:bg-gray-50">
+                    <i class="fas fa-heart text-red-500" style="margin-right: 6px;"></i> Meus Favoritos
+                </a>
+                <div class="border-t mt-2 pt-2">
+                    <a href="/api/auth/logout" class="block w-full text-left py-2 px-4 hover:bg-gray-50 text-red-500">
+                        <i class="fas fa-sign-out-alt"></i> Sair
+                    </a>
+                </div>
+            {% else %}
+                <div class="border-t mt-2 pt-2">
+                    <button class="block w-full text-left py-2 px-4 hover:bg-gray-50" onclick="openLoginModal(); closeMobileMenu()">
+                        <i class="fas fa-sign-in-alt"></i> Entrar / Cadastrar
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+    </nav>
+
+    {% block content %}{% endblock %}
+
+    <!-- Footer -->
+    <footer class="footer-custom">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <h4 class="footer-title">Sabores & Destinos</h4>
+                    <p class="text-gray-400 text-sm">
+                        Descubra os melhores pontos turísticos e restaurantes do Espírito Santo.
+                    </p>
+                </div>
+                <div>
+                    <h4 class="footer-title">Explorar</h4>
+                    <a href="/?tipo=turismo" class="footer-link">Destinos Populares</a>
+                    <a href="/?tipo=restaurante" class="footer-link">Restaurantes</a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>© 2026 Sabores & Destinos. Todos os direitos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal de Detalhes -->
+    <div class="modal-overlay" id="modal" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <img src="" alt="" id="modalImg">
+                <button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-title" id="modalTitle"></div>
+                <div class="modal-meta">
+                    <div class="modal-meta-item">
+                        <i class="fas fa-star" style="color: #FFC107;"></i>
+                        <span>4.5 (89 avaliações)</span>
+                    </div>
+                    <div class="modal-meta-item">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span id="modalLocation"></span>
+                    </div>
+                    <div class="modal-meta-item">
+                        <i class="fas fa-tag"></i>
+                        <span id="modalType"></span>
+                    </div>
+                </div>
+                <div class="modal-description" id="modalDescription"></div>
+                <div class="modal-price" id="modalPrice"></div>
+                <div class="modal-actions">
+                    <button class="modal-btn modal-btn-secondary" onclick="openInMaps()">
+                        <i class="fas fa-directions"></i> Como Chegar
+                    </button>
+                    <button class="modal-btn modal-btn-primary" onclick="closeModal()">
+                        Fechar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div class="modal-overlay" id="loginModal" onclick="closeLoginModal(event)">
+        <div class="modal-content login-modal-content" onclick="event.stopPropagation()">
+            <div class="modal-body" style="padding: 2rem;">
+                <div class="login-tabs">
+                    <button class="login-tab active" id="loginTabLogin" onclick="showLoginTab('login')">Entrar</button>
+                    <button class="login-tab" id="loginTabRegister" onclick="showLoginTab('register')">Cadastrar</button>
+                </div>
+                
+                <form id="authForm" method="POST" action="/api/auth/login">
+                    <input type="text" class="login-input" placeholder="Seu nome" id="loginNome" name="nome" style="display:none;">
+                    <input type="email" class="login-input" placeholder="Seu email" name="email" required>
+                    <input type="password" class="login-input" placeholder="Sua senha" name="password" required>
+                    <button type="submit" class="login-btn" id="loginBtnText">
+                        Entrar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chatbot Toggle Button -->
+    <button class="chatbot-toggle" onclick="document.getElementById('chatbotForm').submit()">
+        <i class="fas fa-robot"></i>
+    </button>
+    
+    <form id="chatbotForm" method="POST" action="/chatbot/toggle" style="display:none;"></form>
+
+    <!-- Chatbot Container -->
+    <div class="chatbot-container {% if session.get('chatbot_open') %}active{% endif %}" id="chatbot" style="{% if not session.get('chatbot_open') %}display:none;{% endif %}">
+        <div class="chatbot-header">
+            <div>
+                <strong>🤖 Guia de Viagem</strong>
+                <div style="font-size: 0.75rem; opacity: 0.8;">Posso ajudar a programar sua viagem!</div>
+            </div>
+            <button onclick="document.getElementById('chatbotForm').submit()" style="background:none;border:none;color:white;cursor:pointer;font-size:1.25rem;">✕</button>
+        </div>
+        <div class="chatbot-messages" id="chatbotMessages">
+            <div class="chatbot-msg bot">
+                Olá! Sou o guia virtual da sua viagem! 🧳<br><br>Qual lugar você gostaria de visitar?
+            </div>
+            {% for msg in session.get('chat_history', []) %}
+                <div class="chatbot-msg {{ msg.role }}">{{ msg.content }}</div>
+            {% endfor %}
+        </div>
+        <form method="POST" action="/chatbot" class="chatbot-input-container">
+            <input type="text" name="message" class="chatbot-input" placeholder="Digite sua mensagem..." autocomplete="off" required>
+            <button type="submit" class="chatbot-send">Enviar</button>
+        </form>
+        <form method="POST" action="/chatbot/clear" style="padding: 0 1rem 0.5rem; background: var(--bg-card); text-align: center;">
+            <button type="submit" style="font-size:0.75rem; color:#A8A29E; background:none; border:none; text-decoration:underline; cursor:pointer;">Limpar Histórico</button>
+        </form>
+    </div>
+
+    <!-- External Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/js/main.js"></script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
